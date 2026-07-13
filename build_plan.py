@@ -57,9 +57,11 @@ def derive_paces() -> dict:
 
 
 # --- Long-run progression (km), Sundays --------------------------------
-#  build with a cutback every ~3rd week; peak 20 km at Wk 8, sharpen/taper after.
+#  Athlete is returning from ~3 weeks off (prior peak ~13 km/week), so week 1
+#  is a genuine easy re-entry, not a build from 13 km.  Build ~1-2 km/week with
+#  a cutback every ~3rd week, peak 17 km two weeks out, then taper.
 #  * = cutback/recovery week.  Wk 12 = race.
-LONG_KM = [13, 15, 12, 16, 18, 14, 19, 20, 15, 19, 12, RACE_DISTANCE_KM]
+LONG_KM = [7, 9, 7, 10, 12, 10, 13, 15, 12, 17, 12, RACE_DISTANCE_KM]
 CUTBACK = {3, 6, 9}
 
 # --- Varied second run: (label, distance_km, workout, pace_key) ---------
@@ -68,17 +70,19 @@ def varied_plan(paces):
     I = mmss(paces["interval"])
     E = mmss(paces["easy"])
     G = mmss(paces["goal"])
+    #  First 3 weeks: easy only, just rebuild the running habit and volume
+    #  after time off.  Quality (tempo/intervals) is introduced from week 4.
     return [
-        ("Easy",      6,  f"Easy conversational run",                          E),
+        ("Easy",      4,  f"Easy conversational run, walk breaks if needed",   E),
+        ("Easy",      5,  f"Easy conversational run",                          E),
+        ("Easy",      4,  f"Easy run + 4 x 20 s strides (cutback week)",       E),
+        ("Tempo",     5,  f"2 km easy + 2 km @ {T} tempo + 1 km easy",         T),
+        ("Tempo",     6,  f"2 km easy + 3 km @ {T} tempo + 1 km easy",         T),
+        ("Easy",      5,  f"Easy run + 4 x 20 s strides (cutback week)",       E),
+        ("Intervals", 6,  f"WU/CD + 5 x 800 m @ {I}, 90 s jog recoveries",     I),
         ("Tempo",     7,  f"2 km easy + 4 km @ {T} tempo + 1 km easy",         T),
-        ("Easy",      6,  f"Easy recovery run (cutback week)",                 E),
-        ("Intervals", 8,  f"WU/CD + 6 x 800 m @ {I}, 90 s jog recoveries",     I),
-        ("Tempo",     8,  f"2 km easy + 5 km @ {T} tempo + 1 km easy",         T),
-        ("Easy",      6,  f"Easy run + 4 x 20 s strides (cutback week)",       E),
-        ("Intervals", 9,  f"WU/CD + 5 x 1 km @ {I}, 2 min jog recoveries",     I),
-        ("Tempo",     9,  f"WU/CD + 2 x 3 km @ {T}, 3 min jog between",        T),
-        ("Easy",      6,  f"Easy recovery run (cutback week)",                 E),
-        ("Race pace", 8,  f"WU/CD + 3 x 2 km @ {G} goal-race pace, 90 s jog",  G),
+        ("Easy",      5,  f"Easy recovery run (cutback week)",                 E),
+        ("Race pace", 6,  f"WU/CD + 3 x 2 km @ {G} goal-race pace, 90 s jog",  G),
         ("Easy",      5,  f"Easy run + 4 x 20 s strides (taper)",              E),
         ("Shakeout",  4,  f"Easy shakeout, legs fresh for race day",           E),
     ]

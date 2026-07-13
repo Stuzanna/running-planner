@@ -36,6 +36,40 @@
     border-radius: 999px; padding: 5px 11px; color: var(--muted); }
   .pace b { color: var(--ink); }
 
+  .tabs { display: flex; gap: 6px; margin: 20px 0 4px; border-bottom: 1px solid var(--line); }
+  .tabs button {
+    appearance: none; border: none; background: none; cursor: pointer;
+    font: inherit; font-size: 14px; color: var(--muted); padding: 10px 14px;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tabs button.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+
+  .chart-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-top: 16px;
+  }
+  .chart-card h2 { font-size: 15px; margin: 0 0 2px; }
+  .chart-card p.note { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 10px; font-size: 12.5px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-svg .grid { stroke: var(--line); stroke-width: 1; }
+  .chart-svg .axtext { fill: var(--muted); font-size: 11px; }
+  .chart-svg .total { fill: var(--ink); font-size: 11px; font-weight: 600; }
+  .chart-svg .seg-long { fill: var(--long); }
+  .chart-svg .seg-varied { fill: var(--varied); }
+  .chart-svg .seg-race { fill: var(--race); }
+  .chart-svg .band:hover .hit { fill: rgba(0,0,0,0.03); }
+  .chart-svg .cut { fill: var(--muted); font-size: 10px; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 10; background: var(--ink);
+    color: #fff; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px;
+    opacity: 0; transition: opacity .1s; max-width: 220px;
+  }
+  .tip b { color: #fff; }
+  .tip .r { color: #cfd6de; }
+
   .summary {
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
     margin-top: 16px; overflow-x: auto;
@@ -99,8 +133,22 @@
 
   <div class="hero" id="hero"></div>
   <div class="paces" id="paces"></div>
-  <div id="summary"></div>
-  <div id="plan"></div>
+
+  <div class="tabs">
+    <button data-tab="plan" class="active">Schedule</button>
+    <button data-tab="chart">Weekly mileage</button>
+  </div>
+
+  <div id="tab-plan">
+    <div id="summary"></div>
+    <div id="plan"></div>
+  </div>
+
+  <div id="tab-chart" hidden>
+    <div id="chart"></div>
+  </div>
+
+  <div class="tip" id="tip"></div>
 
   <footer>
     Source of truth: <code>plan.csv</code> · regenerate with <code>python3 build_plan.py</code>
@@ -218,7 +266,104 @@ function render(runs) {
       }).join("")}`;
     plan.appendChild(el);
   });
+
+  buildChart(byWeek);
 }
+
+function buildChart(byWeek) {
+  const weeks = Object.entries(byWeek).map(([wk, list]) => {
+    const long = list.find(r => r.run_type === "Long");
+    const race = list.find(r => r.run_type === "Race");
+    const varied = list.find(r => r.run_type === "Varied");
+    const longKm = parseFloat((long || race).distance_km);
+    const variedKm = parseFloat(varied.distance_km);
+    return {
+      wk, date: fmtDate(list[0].date),
+      longKm, variedKm, total: longKm + variedKm,
+      isRace: !!race,
+      cut: (long && long.workout.includes("cutback")),
+    };
+  });
+
+  // geometry
+  const W = 720, H = 360, L = 40, R = 14, T = 26, B = 52;
+  const plotW = W - L - R, plotH = H - T - B;
+  const yMax = 26, band = plotW / weeks.length, barW = Math.min(34, band - 14);
+  const y = v => T + plotH * (1 - v / yMax);
+  const gridVals = [0, 5, 10, 15, 20, 25];
+
+  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img"
+      aria-label="Weekly mileage by week, stacked long run and varied run">`;
+  // gridlines + y labels
+  gridVals.forEach(v => {
+    svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
+    svg += `<text class="axtext" x="${L - 8}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  });
+  svg += `<text class="axtext" x="${L - 8}" y="${T - 12}" text-anchor="end">km</text>`;
+
+  weeks.forEach((wd, i) => {
+    const cx = L + band * i + band / 2, x = cx - barW / 2;
+    const yLong = y(wd.longKm), yBase = y(0);
+    const yVar = y(wd.total);
+    const longCls = wd.isRace ? "seg-race" : "seg-long";
+    svg += `<g class="band">`;
+    // long / race segment (baseline-anchored)
+    svg += `<rect class="${longCls}" x="${x}" y="${yLong}" width="${barW}" height="${yBase - yLong}" rx="0"/>`;
+    // varied segment on top, 2px surface gap, rounded top
+    const vh = Math.max(1, (yLong - yVar) - 2);
+    svg += `<rect class="seg-varied" x="${x}" y="${yVar}" width="${barW}" height="${vh}" rx="4"/>`;
+    // total label
+    svg += `<text class="total" x="${cx}" y="${yVar - 6}" text-anchor="middle">${Math.round(wd.total)}</text>`;
+    // x labels: week number, then flag / cutback marker
+    svg += `<text class="axtext" x="${cx}" y="${H - B + 18}" text-anchor="middle">W${wd.wk}</text>`;
+    if (wd.isRace) svg += `<text x="${cx}" y="${H - B + 34}" text-anchor="middle" font-size="13">🏁</text>`;
+    else if (wd.cut) svg += `<text class="cut" x="${cx}" y="${H - B + 33}" text-anchor="middle">cut</text>`;
+    // hover hit area
+    svg += `<rect class="hit" x="${L + band * i}" y="${T}" width="${band}" height="${plotH}" fill="transparent"
+       data-wk="${wd.wk}" data-date="${wd.date}" data-long="${wd.longKm}" data-var="${wd.variedKm}"
+       data-total="${wd.total}" data-race="${wd.isRace}"/>`;
+    svg += `</g>`;
+  });
+  svg += `</svg>`;
+
+  const peak = Math.max(...weeks.map(w => w.total));
+  document.getElementById("chart").innerHTML = `
+    <div class="chart-card">
+      <h2>Weekly mileage</h2>
+      <p class="note">Total km per week — the sawtooth build with a cutback every third week (peak ${Math.round(peak)} km), then taper into race week.</p>
+      <div class="legend">
+        <span><i style="background:var(--long)"></i> Long run</span>
+        <span><i style="background:var(--varied)"></i> Varied run</span>
+        <span><i style="background:var(--race)"></i> Race</span>
+      </div>
+      ${svg}
+    </div>`;
+
+  // hover tooltip
+  const tip = document.getElementById("tip");
+  document.querySelectorAll("#chart .hit").forEach(h => {
+    h.addEventListener("mousemove", e => {
+      const d = h.dataset;
+      const longLabel = d.race === "true" ? "Race" : "Long run";
+      tip.innerHTML = `<b>Week ${d.wk}</b> <span class="r">· ${d.date}</span><br>
+        ${longLabel}: <b>${d.long} km</b><br>Varied: <b>${d.var} km</b><br>
+        <span class="r">Total: ${Math.round(d.total)} km</span>`;
+      tip.style.opacity = 1;
+      tip.style.left = Math.min(e.clientX + 14, innerWidth - 230) + "px";
+      tip.style.top = (e.clientY + 14) + "px";
+    });
+    h.addEventListener("mouseleave", () => (tip.style.opacity = 0));
+  });
+}
+
+// tab switching
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("tab-plan").hidden = btn.dataset.tab !== "plan";
+    document.getElementById("tab-chart").hidden = btn.dataset.tab !== "chart";
+  });
+});
 
 fetch("plan.csv")
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })

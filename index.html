@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half Marathon Plan — 4 Oct 2026</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1c2733; --muted: #6b7885;
+    --line: #e6e9ee; --accent: #e8552e; --accent-soft: #fdece7;
+    --long: #2f6fed; --long-soft: #e9f0fe;
+    --varied: #12a150; --varied-soft: #e6f6ed;
+    --race: #e8552e; --race-soft: #fdece7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.02em; }
+  header p.sub { margin: 0; color: var(--muted); }
+
+  .hero {
+    display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 8px;
+  }
+  .stat {
+    flex: 1 1 130px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .stat .n { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .stat .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+
+  .paces { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .pace { font-size: 12.5px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 999px; padding: 5px 11px; color: var(--muted); }
+  .pace b { color: var(--ink); }
+
+  .tabs { display: flex; gap: 6px; margin: 20px 0 4px; border-bottom: 1px solid var(--line); }
+  .tabs button {
+    appearance: none; border: none; background: none; cursor: pointer;
+    font: inherit; font-size: 14px; color: var(--muted); padding: 10px 14px;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tabs button.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+
+  .chart-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-top: 16px;
+  }
+  .chart-card h2 { font-size: 15px; margin: 0 0 2px; }
+  .chart-card p.note { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 10px; font-size: 12.5px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-svg .grid { stroke: var(--line); stroke-width: 1; }
+  .chart-svg .axtext { fill: var(--muted); font-size: 11px; }
+  .chart-svg .total { fill: var(--ink); font-size: 11px; font-weight: 600; }
+  .chart-svg .total.done { fill: var(--varied); }
+  .chart-svg .seg-long { fill: var(--long); }
+  .chart-svg .seg-varied { fill: var(--varied); }
+  .chart-svg .seg-race { fill: var(--race); }
+  .chart-svg .band:hover .hit { fill: rgba(0,0,0,0.03); }
+  .chart-svg .cut { fill: var(--muted); font-size: 10px; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 10; background: var(--ink);
+    color: #fff; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px;
+    opacity: 0; transition: opacity .1s; max-width: 220px;
+  }
+  .tip b { color: #fff; }
+  .tip .r { color: #cfd6de; }
+
+  .summary {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    margin-top: 16px; overflow-x: auto;
+  }
+  .summary h2 { font-size: 14px; margin: 0; padding: 14px 16px 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  thead th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .04em; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  thead th.num, tbody td.num { text-align: right; white-space: nowrap; }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.race td { background: var(--race-soft); }
+  td .wtag { font-weight: 700; }
+  td .wtag.long { color: var(--long); }
+  td .wtag.varied { color: var(--varied); }
+  td .wtag.race { color: var(--race); }
+  td .sub { color: var(--muted); }
+  .ok { color: var(--varied); font-weight: 700; margin-right: 3px; }
+
+  .progress {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-top: 14px;
+  }
+  .progress .ptop { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 9px; }
+  .progress .ptop b { font-size: 15px; }
+  .progress .pmuted { color: var(--muted); }
+  .progress .bar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .progress .fill { height: 100%; width: 0; background: var(--varied); border-radius: 999px; transition: width .35s ease; }
+
+  .week {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    margin-top: 16px; overflow: hidden;
+  }
+  .week > .whead {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--line); gap: 10px;
+  }
+  .whead .wk { font-weight: 700; }
+  .whead .rng { color: var(--muted); font-size: 13px; }
+  .whead .vol { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+  .run { display: grid; grid-template-columns: 26px 92px 1fr auto; gap: 12px;
+    align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .run .chk { display: flex; align-items: center; justify-content: center; }
+  .run .chk input { width: 18px; height: 18px; accent-color: var(--varied); cursor: pointer; margin: 0; }
+  .run.done { opacity: .5; }
+  .run.done .work b { text-decoration: line-through; }
+  .run:first-of-type { border-top: none; }
+  .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    padding: 4px 8px; border-radius: 6px; text-align: center; }
+  .tag.Long   { color: var(--long);   background: var(--long-soft); }
+  .tag.Varied { color: var(--varied); background: var(--varied-soft); }
+  .tag.Race   { color: var(--race);   background: var(--race-soft); }
+  .run .day { font-size: 11px; color: var(--muted); margin-top: 4px; text-align:center; }
+  .run .work { font-size: 14px; }
+  .run .meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .run .right { text-align: right; white-space: nowrap; }
+  .run .dist { font-weight: 700; font-size: 16px; }
+  .run .pace { border: none; background: none; padding: 0; display: block;
+    color: var(--muted); font-size: 12.5px; }
+
+  .week.race { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .err { background: var(--card); border: 1px dashed var(--accent); border-radius: 12px;
+    padding: 20px; margin-top: 20px; }
+  .err code { background: var(--accent-soft); padding: 2px 6px; border-radius: 5px; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 12.5px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏃 Half Marathon Plan</h1>
+    <p class="sub">Sunday 4 October 2026 · 2 runs a week · goal ~2:10 (PB over 2:13:14)</p>
+  </header>
+
+  <div class="hero" id="hero"></div>
+  <div class="paces" id="paces"></div>
+  <div class="progress" id="progress"></div>
+
+  <div class="tabs">
+    <button data-tab="plan" class="active">Schedule</button>
+    <button data-tab="chart">Weekly mileage</button>
+  </div>
+
+  <div id="tab-plan">
+    <div id="summary"></div>
+    <div id="plan"></div>
+  </div>
+
+  <div id="tab-chart" hidden>
+    <div id="chart"></div>
+  </div>
+
+  <div class="tip" id="tip"></div>
+
+  <footer>
+    Source of truth: <code>plan.csv</code> · regenerate with <code>python3 build_plan.py</code>
+  </footer>
+</div>
+
+<script>
+const RACE = new Date("2026-10-04T09:00:00");
+
+// --- completion state (persisted per-session in the browser) ---
+const DONE_KEY = "hmplan-done-v1";
+let doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
+let ALL_RUNS = [], BY_WEEK = {};
+const runId = r => `${r.week}|${r.run_type}|${r.date}`;
+const isDone = r => doneSet.has(runId(r));
+function setDone(id, on) {
+  on ? doneSet.add(id) : doneSet.delete(id);
+  localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+}
+
+function parseCSV(text) {
+  // minimal CSV parser handling quoted fields
+  const rows = []; let row = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i+1] === '"') { field += '"'; i++; }
+      else if (c === '"') { q = false; }
+      else field += c;
+    } else {
+      if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ""; }
+      else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ""; }
+      else if (c === '\r') { /* skip */ }
+      else field += c;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  const head = rows.shift();
+  return rows.filter(r => r.length > 1).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function render(runs) {
+  // hero stats
+  const days = Math.max(0, Math.ceil((RACE - new Date()) / 86400000));
+  const weeks = [...new Set(runs.map(r => r.week))];
+  const totalKm = runs.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+  const peak = Math.max(...runs.filter(r => r.run_type === "Long").map(r => parseFloat(r.distance_km)));
+  document.getElementById("hero").innerHTML = [
+    [days, "days to race"],
+    [weeks.length, "weeks"],
+    [runs.length, "total runs"],
+    [Math.round(totalKm) + " km", "total distance"],
+    [peak + " km", "longest run"],
+  ].map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+
+  // pace legend (unique target paces by role)
+  const seen = {};
+  runs.forEach(r => {
+    const key = r.run_type === "Race" ? "Goal race" :
+      (r.workout.split(": ")[0] || r.run_type);
+    if (!seen[key]) seen[key] = r.target_pace;
+  });
+  document.getElementById("paces").innerHTML =
+    Object.entries(seen).map(([k, v]) => `<span class="pace">${k} <b>${v}</b></span>`).join("");
+
+  // group by week
+  const byWeek = {};
+  runs.forEach(r => (byWeek[r.week] ||= []).push(r));
+  Object.values(byWeek).forEach(l => l.sort((a, b) => a.date.localeCompare(b.date)));
+  ALL_RUNS = runs; BY_WEEK = byWeek;
+
+  buildProgress();
+  buildSummary();
+
+  const plan = document.getElementById("plan");
+  plan.innerHTML = "";
+  Object.entries(byWeek).forEach(([wk, list]) => {
+    list.sort((a, b) => a.date.localeCompare(b.date));
+    const isRace = list.some(r => r.run_type === "Race");
+    const vol = list.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+    const start = fmtDate(list[0].date), end = fmtDate(list[list.length - 1].date);
+    const el = document.createElement("div");
+    el.className = "week" + (isRace ? " race" : "");
+    el.innerHTML = `
+      <div class="whead">
+        <span><span class="wk">Week ${wk}</span> ${isRace ? "· 🏁 Race week" : ""}</span>
+        <span class="rng">${start} – ${end}</span>
+        <span class="vol">${Math.round(vol)} km</span>
+      </div>
+      ${list.map(r => {
+        const label = r.workout.includes(": ") ? r.workout.split(": ")[0] : r.run_type;
+        const detail = r.workout.includes(": ") ? r.workout.split(": ").slice(1).join(": ").trim() : r.workout;
+        const done = isDone(r);
+        return `<div class="run${done ? " done" : ""}">
+          <label class="chk"><input type="checkbox" data-id="${runId(r)}"${done ? " checked" : ""} aria-label="Mark ${label} done"></label>
+          <div><div class="tag ${r.run_type}">${r.run_type}</div><div class="day">${r.day} ${fmtDate(r.date)}</div></div>
+          <div><div class="work"><b>${label}</b></div><div class="meta">${detail} · ${r.notes}</div></div>
+          <div class="right"><span class="dist">${r.distance_km} km</span><span class="pace">${r.target_pace}</span></div>
+        </div>`;
+      }).join("")}`;
+    plan.appendChild(el);
+  });
+
+  buildChart(byWeek);
+}
+
+function buildChart(byWeek) {
+  const weeks = Object.entries(byWeek).map(([wk, list]) => {
+    const long = list.find(r => r.run_type === "Long");
+    const race = list.find(r => r.run_type === "Race");
+    const varied = list.find(r => r.run_type === "Varied");
+    const longRun = long || race;
+    const longKm = parseFloat(longRun.distance_km);
+    const variedKm = parseFloat(varied.distance_km);
+    const doneLong = isDone(longRun), doneVaried = isDone(varied);
+    return {
+      wk, date: fmtDate(list[0].date),
+      longKm, variedKm, total: longKm + variedKm,
+      isRace: !!race,
+      cut: (long && long.workout.includes("cutback")),
+      doneLong, doneVaried, allDone: doneLong && doneVaried,
+    };
+  });
+
+  // geometry
+  const W = 720, H = 360, L = 40, R = 14, T = 26, B = 52;
+  const plotW = W - L - R, plotH = H - T - B;
+  const yMax = 26, band = plotW / weeks.length, barW = Math.min(34, band - 14);
+  const y = v => T + plotH * (1 - v / yMax);
+  const gridVals = [0, 5, 10, 15, 20, 25];
+
+  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img"
+      aria-label="Weekly mileage by week, stacked long run and varied run">`;
+  // gridlines + y labels
+  gridVals.forEach(v => {
+    svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
+    svg += `<text class="axtext" x="${L - 8}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  });
+  svg += `<text class="axtext" x="${L - 8}" y="${T - 12}" text-anchor="end">km</text>`;
+
+  weeks.forEach((wd, i) => {
+    const cx = L + band * i + band / 2, x = cx - barW / 2;
+    const yLong = y(wd.longKm), yBase = y(0);
+    const yVar = y(wd.total);
+    const longCls = wd.isRace ? "seg-race" : "seg-long";
+    svg += `<g class="band">`;
+    // long / race segment (baseline-anchored); dimmed when the session is done
+    svg += `<rect class="${longCls}" x="${x}" y="${yLong}" width="${barW}" height="${yBase - yLong}" rx="0" fill-opacity="${wd.doneLong ? 0.35 : 1}"/>`;
+    // varied segment on top, 2px surface gap, rounded top
+    const vh = Math.max(1, (yLong - yVar) - 2);
+    svg += `<rect class="seg-varied" x="${x}" y="${yVar}" width="${barW}" height="${vh}" rx="4" fill-opacity="${wd.doneVaried ? 0.35 : 1}"/>`;
+    // total label — turns green with a tick when both sessions are done
+    svg += `<text class="total${wd.allDone ? " done" : ""}" x="${cx}" y="${yVar - 6}" text-anchor="middle">${Math.round(wd.total)}${wd.allDone ? " ✓" : ""}</text>`;
+    // x labels: week number, then flag / cutback marker
+    svg += `<text class="axtext" x="${cx}" y="${H - B + 18}" text-anchor="middle">W${wd.wk}</text>`;
+    if (wd.isRace) svg += `<text x="${cx}" y="${H - B + 34}" text-anchor="middle" font-size="13">🏁</text>`;
+    else if (wd.cut) svg += `<text class="cut" x="${cx}" y="${H - B + 33}" text-anchor="middle">cut</text>`;
+    // hover hit area
+    svg += `<rect class="hit" x="${L + band * i}" y="${T}" width="${band}" height="${plotH}" fill="transparent"
+       data-wk="${wd.wk}" data-date="${wd.date}" data-long="${wd.longKm}" data-var="${wd.variedKm}"
+       data-total="${wd.total}" data-race="${wd.isRace}"/>`;
+    svg += `</g>`;
+  });
+  svg += `</svg>`;
+
+  const peak = Math.max(...weeks.map(w => w.total));
+  document.getElementById("chart").innerHTML = `
+    <div class="chart-card">
+      <h2>Weekly mileage</h2>
+      <p class="note">Total km per week — the sawtooth build with a cutback every third week (peak ${Math.round(peak)} km), then taper into race week.</p>
+      <div class="legend">
+        <span><i style="background:var(--long)"></i> Long run</span>
+        <span><i style="background:var(--varied)"></i> Varied run</span>
+        <span><i style="background:var(--race)"></i> Race</span>
+      </div>
+      ${svg}
+    </div>`;
+
+  // hover tooltip
+  const tip = document.getElementById("tip");
+  document.querySelectorAll("#chart .hit").forEach(h => {
+    h.addEventListener("mousemove", e => {
+      const d = h.dataset;
+      const longLabel = d.race === "true" ? "Race" : "Long run";
+      tip.innerHTML = `<b>Week ${d.wk}</b> <span class="r">· ${d.date}</span><br>
+        ${longLabel}: <b>${d.long} km</b><br>Varied: <b>${d.var} km</b><br>
+        <span class="r">Total: ${Math.round(d.total)} km</span>`;
+      tip.style.opacity = 1;
+      tip.style.left = Math.min(e.clientX + 14, innerWidth - 230) + "px";
+      tip.style.top = (e.clientY + 14) + "px";
+    });
+    h.addEventListener("mouseleave", () => (tip.style.opacity = 0));
+  });
+}
+
+function buildSummary() {
+  const cell = r => {
+    if (!r) return "—";
+    const cls = r.run_type.toLowerCase();
+    const label = r.workout.includes(": ") ? r.workout.split(": ")[0] : r.run_type;
+    const ok = isDone(r) ? '<span class="ok">✓</span>' : '';
+    return `${ok}<span class="wtag ${cls}">${label}</span> <span class="sub">${r.distance_km} km · ${r.target_pace}</span>`;
+  };
+  document.getElementById("summary").innerHTML = `
+    <h2>Plan at a glance</h2>
+    <table>
+      <thead><tr><th>Wk</th><th>Dates</th><th>Varied run</th><th>Long run / race</th><th class="num">Total</th></tr></thead>
+      <tbody>${Object.entries(BY_WEEK).map(([wk, list]) => {
+        const varied = list.find(r => r.run_type === "Varied");
+        const long = list.find(r => r.run_type === "Long" || r.run_type === "Race");
+        const isRace = list.some(r => r.run_type === "Race");
+        const vol = list.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+        return `<tr class="${isRace ? "race" : ""}">
+          <td><b>${wk}</b></td>
+          <td class="sub">${fmtDate(list[0].date)}–${fmtDate(list[list.length-1].date)}</td>
+          <td>${cell(varied)}</td>
+          <td>${cell(long)}</td>
+          <td class="num">${Math.round(vol)} km</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table>`;
+}
+
+function buildProgress() {
+  const total = ALL_RUNS.length;
+  const done = ALL_RUNS.filter(isDone);
+  const totalKm = ALL_RUNS.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+  const doneKm = done.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+  const pct = total ? Math.round(done.length / total * 100) : 0;
+  document.getElementById("progress").innerHTML = `
+    <div class="ptop">
+      <span><b>${done.length}</b> / ${total} sessions done
+        <span class="pmuted">· ${Math.round(doneKm)} of ${Math.round(totalKm)} km</span></span>
+      <span class="pmuted">${pct}%</span>
+    </div>
+    <div class="bar"><div class="fill" style="width:${pct}%"></div></div>`;
+}
+
+// mark a session done / not done (persisted); update in place, no full re-render
+document.addEventListener("change", e => {
+  const cb = e.target.closest("input[type=checkbox][data-id]");
+  if (!cb) return;
+  setDone(cb.dataset.id, cb.checked);
+  cb.closest(".run").classList.toggle("done", cb.checked);
+  buildProgress();
+  buildSummary();
+  buildChart(BY_WEEK);
+});
+
+// tab switching
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("tab-plan").hidden = btn.dataset.tab !== "plan";
+    document.getElementById("tab-chart").hidden = btn.dataset.tab !== "chart";
+  });
+});
+
+fetch("plan.csv")
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(t => render(parseCSV(t)))
+  .catch(() => {
+    document.getElementById("plan").innerHTML =
+      `<div class="err"><b>Couldn't load <code>plan.csv</code>.</b><br>
+      Browsers block reading local files directly. From this folder run:<br><br>
+      <code>python3 -m http.server 8000</code><br><br>
+      then open <code>http://localhost:8000/</code>.</div>`;
+  });
+</script>
+</body>
+</html>

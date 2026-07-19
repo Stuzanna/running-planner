@@ -1,0 +1,25 @@
+week,date,day,run_type,workout,distance_km,target_pace,notes
+1,2026-07-15,Wed,Varied,"Easy: Easy conversational run, walk breaks if needed",4,6:54/km,Speed / variety session
+1,2026-07-19,Sun,Long,Long run,7,6:39/km,Keep it steady and easy
+2,2026-07-22,Wed,Varied,Easy: Easy conversational run,5,6:54/km,Speed / variety session
+2,2026-07-26,Sun,Long,Long run,9,6:39/km,Keep it steady and easy
+3,2026-07-29,Wed,Varied,Easy: Easy run + 4 x 20 s strides (cutback week),4,6:54/km,Speed / variety session
+3,2026-08-02,Sun,Long,Long run (cutback),7,6:39/km,Keep it steady and easy (cutback)
+4,2026-08-05,Wed,Varied,Tempo: 2 km easy + 2 km @ 6:03/km tempo + 1 km easy,5,6:03/km,Speed / variety session
+4,2026-08-09,Sun,Long,Long run,10,6:39/km,Keep it steady and easy
+5,2026-08-12,Wed,Varied,Tempo: 2 km easy + 3 km @ 6:03/km tempo + 1 km easy,6,6:03/km,Speed / variety session
+5,2026-08-16,Sun,Long,Long run,12,6:39/km,Keep it steady and easy
+6,2026-08-19,Wed,Varied,Easy: Easy run + 4 x 20 s strides (cutback week),5,6:54/km,Speed / variety session
+6,2026-08-23,Sun,Long,Long run (cutback),10,6:39/km,Keep it steady and easy (cutback)
+7,2026-08-26,Wed,Varied,"Intervals: WU/CD + 5 x 800 m @ 5:26/km, 90 s jog recoveries",6,5:26/km,Speed / variety session
+7,2026-08-30,Sun,Long,Long run,13,6:39/km,Keep it steady and easy
+8,2026-09-02,Wed,Varied,Tempo: 2 km easy + 4 km @ 6:03/km tempo + 1 km easy,7,6:03/km,Speed / variety session
+8,2026-09-06,Sun,Long,Long run,15,6:39/km,Keep it steady and easy
+9,2026-09-09,Wed,Varied,Easy: Easy recovery run (cutback week),5,6:54/km,Speed / variety session
+9,2026-09-13,Sun,Long,Long run (cutback),12,6:39/km,Keep it steady and easy (cutback)
+10,2026-09-16,Wed,Varied,"Race pace: WU/CD + 3 x 2 km @ 6:10/km goal-race pace, 90 s jog",6,6:10/km,Speed / variety session
+10,2026-09-20,Sun,Long,Long run,17,6:39/km,Keep it steady and easy
+11,2026-09-23,Wed,Varied,Easy: Easy run + 4 x 20 s strides (taper),5,6:54/km,Speed / variety session
+11,2026-09-27,Sun,Long,Long run,12,6:39/km,Keep it steady and easy
+12,2026-09-30,Wed,Varied,"Shakeout: Easy shakeout, legs fresh for race day",4,6:54/km,Speed / variety session — race week
+12,2026-10-04,Sun,Race,HALF MARATHON — target 6:10/km (goal ~2:10),21.1,6:10/km,"Race day! Start controlled, negative-split if you can."

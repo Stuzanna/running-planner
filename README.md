@@ -28,9 +28,15 @@ In `build_plan.py`: `LONG_RUN_DAY` / `VARIED_DAY` (Mon=0…Sun=6) set the run da
 `LONG_KM` sets the long-run progression, and `GOAL_HALF_SECONDS` sets the target race time.
 
 ## How the training data was analysed
-The Strava export in `data/` (a `.csv` plus 320 `.fit.gz` GPS/HR streams) is never read wholesale.
-Analysis uses small Python passes that parse `data/activities.csv` and print only compact
-aggregates (weekly volume, longest runs, median paces). The per-second `.fit.gz` files aren't
-needed — the CSV already carries per-activity distance, time and pace. Note the CSV has duplicate
-column headers and quoted fields with embedded commas, so it must be parsed with a real CSV
-reader, not `awk`/`cut`.
+The plan's distances and paces were derived from a personal Strava export (a raw activities
+`.csv` plus per-second `.fit.gz` GPS/HR streams). That export is **not included in this repo** —
+it's personal account data and stays local.
+
+The method: rather than loading the export wholesale, small Python passes parsed the activities
+CSV and printed only compact aggregates (weekly volume, longest runs, median paces). The
+per-second `.fit.gz` files weren't needed — the CSV already carries per-activity distance, time
+and pace. One gotcha worth recording: the Strava CSV has duplicate column headers and quoted
+fields with embedded commas, so it must be parsed with a real CSV reader, not `awk`/`cut`.
+
+The resulting pace anchors are baked into `build_plan.py` (see `PRS` and `GOAL_HALF_SECONDS`), so
+the plan regenerates without needing the original export.

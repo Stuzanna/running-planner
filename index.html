@@ -57,6 +57,7 @@
   .chart-svg .grid { stroke: var(--line); stroke-width: 1; }
   .chart-svg .axtext { fill: var(--muted); font-size: 11px; }
   .chart-svg .total { fill: var(--ink); font-size: 11px; font-weight: 600; }
+  .chart-svg .total.done { fill: var(--varied); }
   .chart-svg .seg-long { fill: var(--long); }
   .chart-svg .seg-varied { fill: var(--varied); }
   .chart-svg .seg-race { fill: var(--race); }
@@ -87,6 +88,17 @@
   td .wtag.varied { color: var(--varied); }
   td .wtag.race { color: var(--race); }
   td .sub { color: var(--muted); }
+  .ok { color: var(--varied); font-weight: 700; margin-right: 3px; }
+
+  .progress {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; margin-top: 14px;
+  }
+  .progress .ptop { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 9px; }
+  .progress .ptop b { font-size: 15px; }
+  .progress .pmuted { color: var(--muted); }
+  .progress .bar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .progress .fill { height: 100%; width: 0; background: var(--varied); border-radius: 999px; transition: width .35s ease; }
 
   .week {
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
@@ -100,8 +112,12 @@
   .whead .rng { color: var(--muted); font-size: 13px; }
   .whead .vol { color: var(--muted); font-size: 13px; white-space: nowrap; }
 
-  .run { display: grid; grid-template-columns: 92px 1fr auto; gap: 12px;
+  .run { display: grid; grid-template-columns: 26px 92px 1fr auto; gap: 12px;
     align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .run .chk { display: flex; align-items: center; justify-content: center; }
+  .run .chk input { width: 18px; height: 18px; accent-color: var(--varied); cursor: pointer; margin: 0; }
+  .run.done { opacity: .5; }
+  .run.done .work b { text-decoration: line-through; }
   .run:first-of-type { border-top: none; }
   .tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
     padding: 4px 8px; border-radius: 6px; text-align: center; }
@@ -133,6 +149,7 @@
 
   <div class="hero" id="hero"></div>
   <div class="paces" id="paces"></div>
+  <div class="progress" id="progress"></div>
 
   <div class="tabs">
     <button data-tab="plan" class="active">Schedule</button>
@@ -157,6 +174,17 @@
 
 <script>
 const RACE = new Date("2026-10-04T09:00:00");
+
+// --- completion state (persisted per-session in the browser) ---
+const DONE_KEY = "hmplan-done-v1";
+let doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
+let ALL_RUNS = [], BY_WEEK = {};
+const runId = r => `${r.week}|${r.run_type}|${r.date}`;
+const isDone = r => doneSet.has(runId(r));
+function setDone(id, on) {
+  on ? doneSet.add(id) : doneSet.delete(id);
+  localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+}
 
 function parseCSV(text) {
   // minimal CSV parser handling quoted fields
@@ -213,32 +241,10 @@ function render(runs) {
   const byWeek = {};
   runs.forEach(r => (byWeek[r.week] ||= []).push(r));
   Object.values(byWeek).forEach(l => l.sort((a, b) => a.date.localeCompare(b.date)));
+  ALL_RUNS = runs; BY_WEEK = byWeek;
 
-  // summary table
-  const cell = r => {
-    if (!r) return "—";
-    const cls = r.run_type.toLowerCase();
-    const label = r.workout.includes(": ") ? r.workout.split(": ")[0] : r.run_type;
-    return `<span class="wtag ${cls}">${label}</span> <span class="sub">${r.distance_km} km · ${r.target_pace}</span>`;
-  };
-  document.getElementById("summary").innerHTML = `
-    <h2>Plan at a glance</h2>
-    <table>
-      <thead><tr><th>Wk</th><th>Dates</th><th>Varied run</th><th>Long run / race</th><th class="num">Total</th></tr></thead>
-      <tbody>${Object.entries(byWeek).map(([wk, list]) => {
-        const varied = list.find(r => r.run_type === "Varied");
-        const long = list.find(r => r.run_type === "Long" || r.run_type === "Race");
-        const isRace = list.some(r => r.run_type === "Race");
-        const vol = list.reduce((s, r) => s + parseFloat(r.distance_km), 0);
-        return `<tr class="${isRace ? "race" : ""}">
-          <td><b>${wk}</b></td>
-          <td class="sub">${fmtDate(list[0].date)}–${fmtDate(list[list.length-1].date)}</td>
-          <td>${cell(varied)}</td>
-          <td>${cell(long)}</td>
-          <td class="num">${Math.round(vol)} km</td>
-        </tr>`;
-      }).join("")}</tbody>
-    </table>`;
+  buildProgress();
+  buildSummary();
 
   const plan = document.getElementById("plan");
   plan.innerHTML = "";
@@ -258,7 +264,9 @@ function render(runs) {
       ${list.map(r => {
         const label = r.workout.includes(": ") ? r.workout.split(": ")[0] : r.run_type;
         const detail = r.workout.includes(": ") ? r.workout.split(": ").slice(1).join(": ").trim() : r.workout;
-        return `<div class="run">
+        const done = isDone(r);
+        return `<div class="run${done ? " done" : ""}">
+          <label class="chk"><input type="checkbox" data-id="${runId(r)}"${done ? " checked" : ""} aria-label="Mark ${label} done"></label>
           <div><div class="tag ${r.run_type}">${r.run_type}</div><div class="day">${r.day} ${fmtDate(r.date)}</div></div>
           <div><div class="work"><b>${label}</b></div><div class="meta">${detail} · ${r.notes}</div></div>
           <div class="right"><span class="dist">${r.distance_km} km</span><span class="pace">${r.target_pace}</span></div>
@@ -275,13 +283,16 @@ function buildChart(byWeek) {
     const long = list.find(r => r.run_type === "Long");
     const race = list.find(r => r.run_type === "Race");
     const varied = list.find(r => r.run_type === "Varied");
-    const longKm = parseFloat((long || race).distance_km);
+    const longRun = long || race;
+    const longKm = parseFloat(longRun.distance_km);
     const variedKm = parseFloat(varied.distance_km);
+    const doneLong = isDone(longRun), doneVaried = isDone(varied);
     return {
       wk, date: fmtDate(list[0].date),
       longKm, variedKm, total: longKm + variedKm,
       isRace: !!race,
       cut: (long && long.workout.includes("cutback")),
+      doneLong, doneVaried, allDone: doneLong && doneVaried,
     };
   });
 
@@ -307,13 +318,13 @@ function buildChart(byWeek) {
     const yVar = y(wd.total);
     const longCls = wd.isRace ? "seg-race" : "seg-long";
     svg += `<g class="band">`;
-    // long / race segment (baseline-anchored)
-    svg += `<rect class="${longCls}" x="${x}" y="${yLong}" width="${barW}" height="${yBase - yLong}" rx="0"/>`;
+    // long / race segment (baseline-anchored); dimmed when the session is done
+    svg += `<rect class="${longCls}" x="${x}" y="${yLong}" width="${barW}" height="${yBase - yLong}" rx="0" fill-opacity="${wd.doneLong ? 0.35 : 1}"/>`;
     // varied segment on top, 2px surface gap, rounded top
     const vh = Math.max(1, (yLong - yVar) - 2);
-    svg += `<rect class="seg-varied" x="${x}" y="${yVar}" width="${barW}" height="${vh}" rx="4"/>`;
-    // total label
-    svg += `<text class="total" x="${cx}" y="${yVar - 6}" text-anchor="middle">${Math.round(wd.total)}</text>`;
+    svg += `<rect class="seg-varied" x="${x}" y="${yVar}" width="${barW}" height="${vh}" rx="4" fill-opacity="${wd.doneVaried ? 0.35 : 1}"/>`;
+    // total label — turns green with a tick when both sessions are done
+    svg += `<text class="total${wd.allDone ? " done" : ""}" x="${cx}" y="${yVar - 6}" text-anchor="middle">${Math.round(wd.total)}${wd.allDone ? " ✓" : ""}</text>`;
     // x labels: week number, then flag / cutback marker
     svg += `<text class="axtext" x="${cx}" y="${H - B + 18}" text-anchor="middle">W${wd.wk}</text>`;
     if (wd.isRace) svg += `<text x="${cx}" y="${H - B + 34}" text-anchor="middle" font-size="13">🏁</text>`;
@@ -355,6 +366,60 @@ function buildChart(byWeek) {
     h.addEventListener("mouseleave", () => (tip.style.opacity = 0));
   });
 }
+
+function buildSummary() {
+  const cell = r => {
+    if (!r) return "—";
+    const cls = r.run_type.toLowerCase();
+    const label = r.workout.includes(": ") ? r.workout.split(": ")[0] : r.run_type;
+    const ok = isDone(r) ? '<span class="ok">✓</span>' : '';
+    return `${ok}<span class="wtag ${cls}">${label}</span> <span class="sub">${r.distance_km} km · ${r.target_pace}</span>`;
+  };
+  document.getElementById("summary").innerHTML = `
+    <h2>Plan at a glance</h2>
+    <table>
+      <thead><tr><th>Wk</th><th>Dates</th><th>Varied run</th><th>Long run / race</th><th class="num">Total</th></tr></thead>
+      <tbody>${Object.entries(BY_WEEK).map(([wk, list]) => {
+        const varied = list.find(r => r.run_type === "Varied");
+        const long = list.find(r => r.run_type === "Long" || r.run_type === "Race");
+        const isRace = list.some(r => r.run_type === "Race");
+        const vol = list.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+        return `<tr class="${isRace ? "race" : ""}">
+          <td><b>${wk}</b></td>
+          <td class="sub">${fmtDate(list[0].date)}–${fmtDate(list[list.length-1].date)}</td>
+          <td>${cell(varied)}</td>
+          <td>${cell(long)}</td>
+          <td class="num">${Math.round(vol)} km</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table>`;
+}
+
+function buildProgress() {
+  const total = ALL_RUNS.length;
+  const done = ALL_RUNS.filter(isDone);
+  const totalKm = ALL_RUNS.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+  const doneKm = done.reduce((s, r) => s + parseFloat(r.distance_km), 0);
+  const pct = total ? Math.round(done.length / total * 100) : 0;
+  document.getElementById("progress").innerHTML = `
+    <div class="ptop">
+      <span><b>${done.length}</b> / ${total} sessions done
+        <span class="pmuted">· ${Math.round(doneKm)} of ${Math.round(totalKm)} km</span></span>
+      <span class="pmuted">${pct}%</span>
+    </div>
+    <div class="bar"><div class="fill" style="width:${pct}%"></div></div>`;
+}
+
+// mark a session done / not done (persisted); update in place, no full re-render
+document.addEventListener("change", e => {
+  const cb = e.target.closest("input[type=checkbox][data-id]");
+  if (!cb) return;
+  setDone(cb.dataset.id, cb.checked);
+  cb.closest(".run").classList.toggle("done", cb.checked);
+  buildProgress();
+  buildSummary();
+  buildChart(BY_WEEK);
+});
 
 // tab switching
 document.querySelectorAll(".tabs button").forEach(btn => {
